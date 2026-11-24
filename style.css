@@ -1,0 +1,915 @@
+/* ==========================================================
+   SAFIRA STYLESHEET
+
+   1.  Variables and base
+   2.  Header
+   3.  Page layout (main, wide, left, split)
+   4.  Text and forms
+   5.  Buttons
+   6.  Report cards and status pills
+   7.  Reporter page (emergency picker, confirmation)
+   8.  Admin dashboard (navigation, period picker, stat cards, tables)
+   9.  Two-column pages (responder and reporter)
+   9b. Admin: reporter accounts (search box, filter)
+   10. Responsive (tablets and phones)
+   ========================================================== */
+
+
+/* ==========================================================
+   1. VARIABLES AND BASE
+   ========================================================== */
+
+:root {
+  --red: #b11a1a;
+  --red-btn: #d32f2f;
+  --ink: #1a1a1a;
+  --bg: #f4f4f4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  top: auto;
+  bottom: -180px;
+  right: -140px;
+  width: 420px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0.20;
+  box-shadow:
+    -110px -160px 0 -135px var(--red),
+     110px -170px 0 -135px var(--red);
+  transform: rotate(-25deg);
+  pointer-events: none;
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  right: 60px;
+  bottom: 56px;
+  width: 96px;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(#fff 0 0) center / 100% 22% no-repeat,
+    linear-gradient(#fff 0 0) center / 22% 100% no-repeat;
+  opacity: 0.9;
+  transform: rotate(-25deg) scale(1.08);
+  pointer-events: none;
+}
+
+.bear-decoration-top {
+  position: fixed;
+  z-index: -1;
+  top: -180px;
+  left: -140px;
+  width: 420px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0.16;
+  box-shadow:
+    -110px -160px 0 -135px var(--red),
+     110px -160px 0 -135px var(--red);
+  transform: rotate(155deg) scale(1.08);
+  pointer-events: none;
+}
+
+.bear-decoration-top-cross {
+  position: fixed;
+  z-index: -1;
+  top: -18px;
+  left: 22px;
+  width: 96px;
+  aspect-ratio: 1;
+  background:
+    linear-gradient(#fff 0 0) center / 100% 22% no-repeat,
+    linear-gradient(#fff 0 0) center / 22% 100% no-repeat;
+  opacity: 0.9;
+  transform: rotate(155deg) scale(1.08);
+  pointer-events: none;
+}
+
+
+/* ==========================================================
+   2. HEADER
+   ========================================================== */
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  background: var(--red);
+  color: #fff;
+  padding: 14px 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+header a {
+  color: #fff;
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+
+/* ==========================================================
+   3. PAGE LAYOUT
+   ========================================================== */
+
+/* Default: centered, narrow (login and sign up pages) */
+main {
+  width: min(100%, 552px);
+  margin: 0 auto;
+  padding: clamp(12px, 3vw, 24px);
+}
+
+/* Wider layout for the admin dashboard (<main class="wide">) */
+main.wide {
+  width: min(100%, 1120px);
+}
+
+/* Pinned to the left on desktop (<main class="left">) */
+main.left {
+  margin-left: 0;
+  margin-right: auto;
+  width: min(100%, 760px);
+}
+
+/* Two-column pages: responder and reporter (<main class="left split">) */
+main.left.split {
+  margin-left: auto;
+  margin-right: auto;
+  width: min(100%, 1280px);
+}
+
+
+/* ==========================================================
+   4. TEXT AND FORMS
+   ========================================================== */
+
+h2 {
+  font-size: 1.05rem;
+  margin: 18px 0 8px;
+}
+
+label {
+  display: block;
+  font-weight: 700;
+  margin: 14px 0 6px;
+}
+
+input[type="text"],
+textarea,
+select {
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.err {
+  color: var(--red);
+  font-weight: 700;
+  margin-top: 10px;
+  min-height: 1.2em;
+}
+
+
+/* ==========================================================
+   5. BUTTONS
+   ========================================================== */
+
+/* ----- Base button ----- */
+
+button {
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  padding: 12px 16px;
+  background: var(--red);
+  color: #fff;
+}
+
+button.full {
+  width: 100%;
+  margin-top: 16px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ----- Status buttons on report cards (admin) ----- */
+
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.btns button {
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  background: #444;
+}
+
+.btns button.on {
+  background: var(--red);
+}
+
+/* ----- Dashboard navigation buttons ----- */
+
+.dashboard-actions {
+  text-align: center;
+}
+
+.dashboard-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: min(200px, 100%);   /* same size for every button, shrinks on tiny screens */
+  height: 75px;
+  padding: 0;
+  margin: 10px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+}
+
+.dashboard-button:hover {
+  background: var(--red-btn);
+}
+
+/* ----- Back to Dashboard button (admin only) ----- */
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  margin-bottom: 8px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  background: var(--red-btn);
+}
+
+/* ----- Day / Month tabs ----- */
+
+.view-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.view-tabs .tab {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;              /* same height as the date input */
+  padding: 0 18px;
+  border-radius: 6px;
+  background: #ddd;
+  color: #000;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.view-tabs .tab.on {
+  background: var(--red);
+  color: #fff;
+}
+
+/* ----- Header buttons: Log out / Log in ----- */
+
+.logout-button,
+.login-button,
+.profile-button {
+  display: inline-block;
+  margin-left: 20px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--red);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.logout-button,
+.login-button {
+  margin-left: auto;
+}
+
+.menu-toggle {
+  display: inline-flex;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px;
+  background: transparent;
+  border: 1px solid rgb(255 255 255 / 55%);
+}
+
+.menu-toggle:hover,
+.menu-toggle:focus-visible {
+  background: rgb(255 255 255 / 15%);
+}
+
+.menu-toggle span {
+  display: block;
+  width: 21px;
+  height: 2px;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.menu-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  background: rgb(0 0 0 / 45%);
+}
+
+.account-menu {
+  position: fixed;
+  z-index: 21;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: min(82vw, 320px);
+  flex-direction: column;
+  gap: 6px;
+  padding: 82px 16px 20px;
+  background: #fff;
+  box-shadow: 4px 0 18px rgb(0 0 0 / 18%);
+  transform: translateX(-105%);
+  transition: transform 220ms ease;
+}
+
+.account-menu.open {
+  transform: translateX(0);
+}
+
+.account-menu a {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.account-menu a:hover,
+.account-menu a:focus-visible {
+  background: #f2e5e5;
+  color: var(--red);
+}
+
+body.menu-open {
+  overflow: hidden;
+}
+
+.profile-page {
+  width: min(100%, 680px);
+}
+
+.settings-form {
+  margin-top: 16px;
+}
+
+.settings-success {
+  color: #176b2c;
+  font-weight: 700;
+}
+
+.profile-card {
+  overflow: hidden;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 8%);
+}
+
+.profile-edit-form {
+  margin-top: 16px;
+}
+
+.profile-row input {
+  min-width: 0;
+}
+
+.profile-edit-form > button {
+  margin-top: 14px;
+}
+
+.profile-edit-toggle {
+  margin-top: 14px;
+}
+
+.profile-edit-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.profile-cancel {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid #ccd5cf;
+  border-radius: 8px;
+  color: #34443c;
+  background: #eef2ef;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 0.7fr) minmax(0, 1.3fr);
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #eee;
+  overflow-wrap: anywhere;
+}
+
+.profile-row:last-child {
+  border-bottom: 0;
+}
+
+.profile-row strong {
+  color: #555;
+}
+
+
+/* ==========================================================
+   6. REPORT CARDS AND STATUS PILLS
+   ========================================================== */
+
+.card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-left: 6px solid var(--red);
+}
+
+.card .meta {
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: #eee;
+  font-weight: 700;
+  color: #000;
+  font-size: 0.85rem;
+}
+
+.pill.Reported {
+  background: #fde2e2;
+}
+
+.pill.Acknowledged {
+  background: #fff0c2;
+}
+
+.pill.Responding {
+  background: #d7e8ff;
+}
+
+.pill.Resolved {
+  background: #d9f2d9;
+}
+
+.department-label {
+  display: inline-block;
+  margin: 14px 0 6px;
+  padding: 8px 12px;
+  color: #000;
+  border-radius: 6px;
+  font-weight: 900;
+}
+
+
+/* ==========================================================
+   7. REPORTER PAGE
+   ========================================================== */
+
+/* Emergency type picker */
+.cats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cats input {
+  position: absolute;
+  opacity: 0;
+}
+
+.cats span {
+  display: block;
+  text-align: center;
+  padding: 16px 8px;
+  background: var(--red-btn);
+  color: #fff;
+  font-weight: 800;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 3px solid transparent;
+}
+
+.cats input:checked + span {
+  background: #fff;
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.cats input:focus-visible + span {
+  outline: 3px solid #000;
+}
+
+/* "Help is on the way" confirmation */
+.done {
+  text-align: center;
+  padding: 28px 12px;
+  background: var(--red);
+  color: #f6f2f2;
+  border-radius: 10px;
+  margin-top: 16px;
+}
+
+.done h1 {
+  margin: 0 0 8px;
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+
+/* ==========================================================
+   8. ADMIN DASHBOARD
+   (also used by the totals on the responder page)
+   ========================================================== */
+
+/* ----- Day / Month picker row ----- */
+
+.period-controls {
+  display: flex;
+  flex-wrap: wrap;           /* wraps to two lines on very narrow screens */
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.period-form {
+  margin: 0;
+}
+
+.period-form input {
+  height: 40px;              /* matches the tabs */
+  padding: 0 10px;
+  font: inherit;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.period-label {
+  font-weight: 700;
+  margin: 10px 0 0;
+}
+
+/* ----- Stat cards ----- */
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+
+.stat-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  border-left: 6px solid var(--red);
+  text-align: center;
+}
+
+.stat-card.total {
+  grid-column: 1 / -1;       /* Total card spans the full width */
+}
+
+.stat-label {
+  font-weight: 700;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.stat-number {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: var(--red);
+  line-height: 1.2;
+}
+
+.stat-sub {
+  font-size: 0.8rem;
+  color: #777;
+}
+
+/* ----- History tables (previous days / months) ----- */
+
+.history {
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.history th,
+.history td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid #eee;
+}
+
+.history th {
+  background: var(--red);
+  color: #fff;
+}
+
+.history a {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.history tr:hover td {
+  background: #fafafa;
+}
+
+
+/* ==========================================================
+   9. TWO-COLUMN PAGES
+   Responder page: reports on the left, totals on the right.
+   Reporter page:  send form on the left, history on the right.
+   ========================================================== */
+
+.responder-layout,
+.reporter-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.responder-layout > *,
+.reporter-layout > * {
+  min-width: 0;
+}
+
+.responder-layout h2:first-child,
+.reporter-layout h2:first-child {
+  margin-top: 0;
+}
+
+
+/* ==========================================================
+   9b. ADMIN: REPORTER ACCOUNTS (reporters.php)
+   ========================================================== */
+
+/* Search box and status filter */
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.search-form input[type="search"],
+.search-form select {
+  height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  border: 1px solid #888;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.search-form input[type="search"] {
+  flex: 1;
+  min-width: 180px;
+}
+
+.search-form button {
+  height: 40px;
+  padding: 0 18px;
+}
+
+
+/* ==========================================================
+   10. RESPONSIVE
+   Keep this section last so it overrides the rules above.
+   ========================================================== */
+
+@media (min-width: 900px) {
+  .stat-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .stat-card.total {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 800px) {
+  .responder-layout,
+  .reporter-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .summary-col {
+    order: -1;
+  }
+}
+
+@media (max-width: 560px) {
+  header {
+    padding: 12px 14px;
+  }
+
+  header a {
+    font-size: 0.8rem;
+  }
+
+  .profile-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 12px;
+  }
+
+  .dashboard-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dashboard-button {
+    width: 100%;
+    height: auto;
+    min-height: 60px;
+    margin: 0;
+    padding: 12px;
+  }
+
+  .period-controls,
+  .view-tabs {
+    width: 100%;
+  }
+
+  .view-tabs .tab {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .period-form,
+  .period-form input {
+    width: 100%;
+  }
+
+  .history th,
+  .history td {
+    padding: 8px;
+    font-size: 0.8rem;
+  }
+
+  .stat-number {
+    font-size: clamp(1.7rem, 8vw, 2.2rem);
+  }
+
+  .cats {
+    gap: 8px;
+  }
+
+  .cats span {
+    padding: 14px 6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .stat-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stat-card.total {
+    grid-column: auto;
+  }
+
+  .dashboard-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+dialog.logout-confirm {
+  width: min(420px, calc(100% - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  color: #25332e;
+  background: transparent;
+  box-shadow: 0 22px 70px rgb(16 36 28 / 28%);
+}
+
+dialog.logout-confirm::backdrop {
+  background: rgb(18 31 26 / 55%);
+  backdrop-filter: blur(3px);
+}
+
+.logout-confirm-card {
+  padding: 28px;
+  border-radius: 18px;
+  background: #fff;
+}
+
+.logout-confirm-card h2 {
+  margin: 0 0 10px;
+  font-size: 1.35rem;
+}
+
+.logout-confirm-card p {
+  margin: 0;
+  color: #66736d;
+  line-height: 1.5;
+}
+
+.logout-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.logout-confirm-actions button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.logout-stay {
+  color: #34443c;
+  background: #eef2ef;
+}
+
+.logout-proceed {
+  color: #fff;
+  background: #a84040;
+}
