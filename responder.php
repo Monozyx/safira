@@ -64,6 +64,9 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
 
     <div class="reports-col">
       <h2>Incoming reports</h2>
+      <?php if ($isResponder): ?>
+        <p id="sound-status" aria-live="polite">Sound alerts are on automatically for new emergencies.</p>
+      <?php endif; ?>
       <div id="list">
         <p><?= $isResponder ? 'Loading reports...' : 'Select a department to view reports.' ?></p>
       </div>
@@ -91,14 +94,6 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
           <div class="stat-number" id="n-total">0</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Reported</div>
-          <div class="stat-number" id="n-reported">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Acknowledged</div>
-          <div class="stat-number" id="n-acknowledged">0</div>
-        </div>
-        <div class="stat-card">
           <div class="stat-label">Responding</div>
           <div class="stat-number" id="n-responding">0</div>
         </div>
@@ -118,12 +113,151 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
   </div>
 </main>
 
+<?php if ($isResponder): ?>
+<dialog id="emergency-dialog" class="emergency-dialog" aria-labelledby="emergency-title">
+  <h2 id="emergency-title">New emergency</h2>
+  <p><strong>Type:</strong> <span id="emergency-category"></span></p>
+  <p><strong>Room:</strong> <span id="emergency-room"></span></p>
+  <p><strong>Details:</strong> <span id="emergency-details"></span></p>
+  <p><strong>Report:</strong> <span id="emergency-report-id"></span></p>
+  <p id="responding-error" class="err" role="alert"></p>
+  <div class="btns">
+    <button type="button" id="mark-responding">Responding</button>
+    <button type="button" id="close-emergency">Close</button>
+  </div>
+</dialog>
+<?php endif; ?>
+
 <script>
-const STATUSES = ['Reported', 'Acknowledged', 'Responding', 'Resolved'];
+const STATUSES = ['Reported', 'Responding', 'Resolved'];
 const MY_DEPT = <?= json_encode($isResponder ? $user['department'] : null) ?>;
 const $ = id => document.getElementById(id);
 
 let view = 'day';
+let knownReportIds = null;
+let audioContext = null;
+let soundReady = false;
+let alarmOscillator = null;
+let sirenLfo = null;
+let sirenDepth = null;
+let alarmGain = null;
+let alarmGeneration = 0;
+let dismissedReportIds = new Set();
+let shownEmergencyIds = new Set();
+let popupReportId = null;
+
+async function startReportAlarm() {
+  if (alarmOscillator) return;
+  const generation = ++alarmGeneration;
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error('Audio unavailable');
+    audioContext = audioContext || new AudioContextClass();
+    if (audioContext.state === 'suspended') await audioContext.resume();
+    if (audioContext.state !== 'running') {
+      $('sound-status').textContent = 'Allow audio in your browser to hear emergency alerts.';
+      return;
+    }
+    if (generation !== alarmGeneration) return;
+    soundReady = true;
+    alarmOscillator = audioContext.createOscillator();
+    sirenLfo = audioContext.createOscillator();
+    sirenDepth = audioContext.createGain();
+    alarmGain = audioContext.createGain();
+    alarmOscillator.type = 'sine';
+    alarmOscillator.frequency.value = 850;
+    sirenLfo.type = 'sine';
+    sirenLfo.frequency.value = 0.8;
+    sirenDepth.gain.value = 260;
+    alarmGain.gain.value = 0.45;
+    sirenLfo.connect(sirenDepth);
+    sirenDepth.connect(alarmOscillator.frequency);
+    alarmOscillator.connect(alarmGain);
+    alarmGain.connect(audioContext.destination);
+    alarmOscillator.start();
+    sirenLfo.start();
+    $('sound-status').textContent = 'Continuous siren sounding. Respond to the emergency to stop the alarm.';
+  } catch (e) {}
+}
+
+function stopReportAlarm(message) {
+  alarmGeneration++;
+  if (alarmOscillator) {
+    try { alarmOscillator.stop(); } catch (e) {}
+    alarmOscillator.disconnect();
+  }
+  if (sirenLfo) {
+    try { sirenLfo.stop(); } catch (e) {}
+    sirenLfo.disconnect();
+  }
+  if (sirenDepth) sirenDepth.disconnect();
+  if (alarmGain) alarmGain.disconnect();
+  alarmOscillator = null;
+  sirenLfo = null;
+  sirenDepth = null;
+  alarmGain = null;
+  if (message) $('sound-status').textContent = message;
+}
+
+function showEmergency(report) {
+  const emergencyDialog = $('emergency-dialog');
+  const id = String(report.id);
+  if (emergencyDialog.open || shownEmergencyIds.has(id)) return;
+  shownEmergencyIds.add(id);
+  popupReportId = id;
+  $('emergency-category').textContent = report.category || 'Emergency';
+  $('emergency-room').textContent = report.room || 'Not provided';
+  $('emergency-details').textContent = report.details || '(no details provided)';
+  $('emergency-report-id').textContent = '#' + id;
+  $('responding-error').textContent = '';
+  emergencyDialog.showModal();
+}
+
+if (MY_DEPT !== null) {
+  document.addEventListener('pointerdown', async () => {
+    if (soundReady || !audioContext) return;
+    try {
+      audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+      await audioContext.resume();
+      soundReady = audioContext.state === 'running';
+      if (soundReady && knownReportIds) {
+        const active = Array.from(knownReportIds).some(id => !dismissedReportIds.has(id));
+        if (active) await startReportAlarm();
+      }
+    } catch (e) {}
+  }, { passive: true });
+
+  const emergencyDialog = $('emergency-dialog');
+  $('close-emergency').addEventListener('click', () => {
+    emergencyDialog.close();
+    popupReportId = null;
+  });
+
+  $('mark-responding').addEventListener('click', async () => {
+    if (!popupReportId) return;
+    const button = $('mark-responding');
+    button.disabled = true;
+    $('responding-error').textContent = '';
+    try {
+      const response = await fetch('api.php', {
+        method: 'POST',
+        body: new URLSearchParams({ action: 'status', id: popupReportId, status: 'Responding' })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Could not update the report.');
+      if (knownReportIds) knownReportIds.forEach(id => dismissedReportIds.add(id));
+      stopReportAlarm('Responder is on the way. The alarm is stopped.');
+      emergencyDialog.close();
+      popupReportId = null;
+      await load();
+      loadStats();
+    } catch (error) {
+      $('responding-error').textContent = error.message || 'Could not update the report. Try again.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 
 
 async function load() {
@@ -151,7 +285,36 @@ async function load() {
       return;
     }
 
-    render(data.reports || []);
+    const reports = data.reports || [];
+    if (MY_DEPT !== null) {
+      if (popupReportId !== null) {
+        const popupReport = reports.find(report => String(report.id) === popupReportId);
+        if (popupReport && popupReport.status !== 'Reported') {
+          $('emergency-dialog').close();
+          popupReportId = null;
+        }
+      }
+      if (knownReportIds === null) knownReportIds = new Set();
+      reports.forEach(report => {
+        const id = String(report.id);
+        if (report.status === 'Reported') {
+          const isNewReport = !knownReportIds.has(id);
+          knownReportIds.add(id);
+          if (isNewReport) dismissedReportIds.delete(id);
+          showEmergency(report);
+        } else if (knownReportIds.has(id)) {
+          knownReportIds.delete(id);
+          dismissedReportIds.delete(id);
+        }
+      });
+      const hasUndismissedEmergency = Array.from(knownReportIds)
+        .some(id => !dismissedReportIds.has(id));
+      if (hasUndismissedEmergency) startReportAlarm();
+      else if (alarmOscillator && knownReportIds.size === 0) {
+        stopReportAlarm('Emergency acknowledged. Alarm stopped.');
+      }
+    }
+    render(reports);
   } catch (e) {
   }
 }
@@ -283,8 +446,6 @@ function renderStats(data) {
   $('period-label').textContent = data.label;
 
   $('n-total').textContent        = data.stats.total;
-  $('n-reported').textContent     = data.stats.reported;
-  $('n-acknowledged').textContent = data.stats.acknowledged;
   $('n-responding').textContent   = data.stats.responding;
   $('n-resolved').textContent     = data.stats.resolved;
 
@@ -314,7 +475,7 @@ function renderHistory(container, rows, kind, firstHeading) {
   table.className = 'history';
 
   const head = table.insertRow();
-  [firstHeading, 'Total', 'Reported', 'Ack.', 'Resp.', 'Resolved'].forEach(text => {
+  [firstHeading, 'Total', 'Reported', 'Resp.', 'Resolved'].forEach(text => {
     const th = document.createElement('th');
     th.textContent = text;
     head.appendChild(th);
@@ -335,7 +496,7 @@ function renderHistory(container, rows, kind, firstHeading) {
     };
     tr.insertCell().appendChild(link);
 
-    [row.total, row.reported, row.acknowledged, row.responding, row.resolved].forEach(n => {
+    [row.total, row.reported, row.responding, row.resolved].forEach(n => {
       tr.insertCell().textContent = n;
     });
   });

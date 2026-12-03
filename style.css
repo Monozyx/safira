@@ -664,8 +664,8 @@ body.menu-open {
 
 .history {
   width: 100%;
-  display: block;
-  overflow-x: auto;
+  display: table;
+  table-layout: fixed;
   border-collapse: collapse;
   background: #fff;
   border-radius: 8px;
@@ -825,8 +825,13 @@ body.menu-open {
 
   .history th,
   .history td {
-    padding: 8px;
-    font-size: 0.8rem;
+    padding: 8px 6px;
+    font-size: clamp(0.68rem, 2.8vw, 0.8rem);
+    overflow-wrap: anywhere;
+  }
+
+  .history a {
+    overflow-wrap: anywhere;
   }
 
   .stat-number {
@@ -863,6 +868,58 @@ dialog.logout-confirm {
   color: #25332e;
   background: transparent;
   box-shadow: 0 22px 70px rgb(16 36 28 / 28%);
+}
+
+dialog.emergency-dialog {
+  width: min(480px, calc(100% - 32px));
+  padding: 28px;
+  border: 3px solid var(--red);
+  border-radius: 18px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 22px 70px rgb(16 36 28 / 28%);
+}
+
+dialog.emergency-dialog::backdrop {
+  background: rgb(18 31 26 / 55%);
+  backdrop-filter: blur(3px);
+}
+
+#emergency-title {
+  margin: 0 0 20px;
+  color: var(--red);
+  font-size: 1.6rem;
+  font-weight: 900;
+}
+
+#emergency-dialog .btns {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+#emergency-dialog .btns button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#mark-responding {
+  background: var(--red-btn);
+}
+
+#close-emergency {
+  background: #424242;
+}
+
+#emergency-dialog .btns button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
 }
 
 dialog.logout-confirm::backdrop {

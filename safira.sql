@@ -38,3 +38,52 @@ CREATE TABLE IF NOT EXISTS users (
     role VARCHAR(50) NOT NULL,
     department VARCHAR(100) NULL
 ) ENGINE=InnoDB;
+
+CREATE TABLE emergency_alerts (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    type VARCHAR(50) NOT NULL DEFAULT 'Earthquake',
+    message TEXT NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_by INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    ended_at TIMESTAMP NULL DEFAULT NULL,
+
+    INDEX idx_emergency_alerts_active (is_active),
+
+    CONSTRAINT fk_emergency_alerts_creator
+        FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE emergency_checkins (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    alert_id INT UNSIGNED NOT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    checked_in_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE KEY uq_checkin_per_user_alert (alert_id, user_id),
+    INDEX idx_checkins_user (user_id),
+
+    CONSTRAINT fk_checkins_alert
+        FOREIGN KEY (alert_id) REFERENCES emergency_alerts(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_checkins_user
+        FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+CREATE TABLE announcements (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    message TEXT NOT NULL,
+    created_by INT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP NULL DEFAULT NULL,
+
+    INDEX idx_announcements_created (created_at),
+    INDEX idx_announcements_expires (expires_at),
+
+    CONSTRAINT fk_announcements_creator
+        FOREIGN KEY (created_by) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
