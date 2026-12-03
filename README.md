@@ -61,3 +61,15 @@ Password:
 
 ID: 
 Password: 
+
+## earthquake steps
+I haven’t implemented the earthquake alert controls yet. The school needs to provide its approved evacuation map and instructions before I can add them responsibly; I shouldn’t invent safe routes or assembly areas. The feature can then let an admin activate and clear an alert that displays those approved materials.
+
+Here’s a simple step-by-step plan:
+1. Ask the school for its official earthquake plan. Get the approved evacuation routes, assembly areas, exits, and instructions from the school’s DRRM coordinator. Don’t choose locations yourself.
+2. Get or draw a campus map. Mark each building, exit, evacuation route, assembly area, and any places people should avoid. Ask the school to check and approve it.
+3. Add an “Earthquake Alert” page to SAFIRA. Show the alert, when it was posted, who posted it, and the school’s approved instructions. Only authorized staff, such as an admin or DRRM coordinator, should be able to post or end an alert.
+4. Show the map and instructions during an alert. Put the most important instructions at the top so people can find them quickly on a phone.
+5. Keep the basic safety instruction clear. During shaking, show: “Drop, Cover, and Hold On.” After shaking stops, show the school’s approved evacuation instructions. PHIVOLCS recommends Drop, Cover, and Hold during strong shaking, then moving to a safe area afterward.PHIVOLCS guidance
+6. Test it with the school. Ask the DRRM coordinator to review the map and instructions, then try the page on phones during a drill. Fix anything that is hard to see or follow.
+For your project, start with steps 1–3: get the approved plan, prepare the map, and build the alert page. That gives you something useful to demonstrate while making sure the safety information comes from the school.

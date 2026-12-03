@@ -150,10 +150,6 @@ function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
       <div class="stat-number"><?= $stats['reported'] ?></div>
     </div>
     <div class="stat-card">
-      <div class="stat-label">Acknowledged</div>
-      <div class="stat-number"><?= $stats['acknowledged'] ?></div>
-    </div>
-    <div class="stat-card">
       <div class="stat-label">Responding</div>
       <div class="stat-number"><?= $stats['responding'] ?></div>
     </div>
@@ -170,7 +166,7 @@ function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
     <table class="history">
       <tr>
         <th>Date</th><th>Total</th><th>Reported</th>
-        <th>Ack.</th><th>Resp.</th><th>Resolved</th>
+        <th>Resp.</th><th>Resolved</th>
       </tr>
       <?php foreach ($dayHistory as $row): ?>
         <tr>
@@ -178,7 +174,6 @@ function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
             <?= e(date('M j, Y', strtotime($row['period']))) ?></a></td>
           <td><?= (int) $row['total'] ?></td>
           <td><?= (int) $row['reported'] ?></td>
-          <td><?= (int) $row['acknowledged'] ?></td>
           <td><?= (int) $row['responding'] ?></td>
           <td><?= (int) $row['resolved'] ?></td>
         </tr>
@@ -193,7 +188,7 @@ function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
     <table class="history">
       <tr>
         <th>Month</th><th>Total</th><th>Reported</th>
-        <th>Ack.</th><th>Resp.</th><th>Resolved</th>
+        <th>Resp.</th><th>Resolved</th>
       </tr>
       <?php foreach ($monthHistory as $row): ?>
         <tr>
@@ -201,7 +196,6 @@ function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
             <?= e(date('F Y', strtotime($row['period'] . '-01'))) ?></a></td>
           <td><?= (int) $row['total'] ?></td>
           <td><?= (int) $row['reported'] ?></td>
-          <td><?= (int) $row['acknowledged'] ?></td>
           <td><?= (int) $row['responding'] ?></td>
           <td><?= (int) $row['resolved'] ?></td>
         </tr>
