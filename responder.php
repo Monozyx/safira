@@ -89,9 +89,9 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
       <p class="period-label" id="period-label"></p>
 
       <div class="stat-row">
-        <div class="stat-card">
-          <div class="stat-label">Reported</div>
-          <div class="stat-number" id="n-reported">0</div>
+        <div class="stat-card total">
+          <div class="stat-label">Total Reports</div>
+          <div class="stat-number" id="n-total">0</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Responding</div>
@@ -129,7 +129,7 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
 <?php endif; ?>
 
 <script>
-const STATUSES = ['Reported', 'Acknowledged', 'Responding', 'Resolved'];
+const STATUSES = ['Reported', 'Responding', 'Resolved'];
 const MY_DEPT = <?= json_encode($isResponder ? $user['department'] : null) ?>;
 const $ = id => document.getElementById(id);
 
@@ -445,7 +445,7 @@ function renderStats(data) {
   $('summary-title').textContent = data.department + ' Report Summary';
   $('period-label').textContent = data.label;
 
-  $('n-reported').textContent     = data.stats.reported;
+  $('n-total').textContent        = data.stats.total;
   $('n-responding').textContent   = data.stats.responding;
   $('n-resolved').textContent     = data.stats.resolved;
 
@@ -475,7 +475,7 @@ function renderHistory(container, rows, kind, firstHeading) {
   table.className = 'history';
 
   const head = table.insertRow();
-  [firstHeading, 'Reported', 'Resp.', 'Resolved'].forEach(text => {
+  [firstHeading, 'Total', 'Reported', 'Resp.', 'Resolved'].forEach(text => {
     const th = document.createElement('th');
     th.textContent = text;
     head.appendChild(th);
@@ -496,7 +496,7 @@ function renderHistory(container, rows, kind, firstHeading) {
     };
     tr.insertCell().appendChild(link);
 
-    [row.reported, row.responding, row.resolved].forEach(n => {
+    [row.total, row.reported, row.responding, row.resolved].forEach(n => {
       tr.insertCell().textContent = n;
     });
   });

@@ -14,6 +14,65 @@ try {
     $pdo = db();
     $action = $_REQUEST['action'] ?? '';
 
+    if ($action === 'active_alert') {
+        $alert = $pdo->query("SELECT a.id, a.type, a.message, a.created_at, u.name AS created_by
+            FROM emergency_alerts a JOIN users u ON u.id = a.created_by
+            WHERE a.is_active = 1 ORDER BY a.created_at DESC LIMIT 1")->fetch();
+        if ($alert && $user['role'] === 'admin') {
+            $st = $pdo->prepare("SELECT u.id, u.name, u.role, c.checked_in_at FROM emergency_checkins c
+                JOIN users u ON u.id = c.user_id WHERE c.alert_id = ? ORDER BY c.checked_in_at DESC");
+            $st->execute([$alert['id']]);
+            $alert['checkins'] = $st->fetchAll();
+        }
+        if ($alert && $user['role'] !== 'admin') {
+            $st = $pdo->prepare('SELECT 1 FROM emergency_checkins WHERE alert_id = ? AND user_id = ?');
+            $st->execute([$alert['id'], $user['id']]);
+            $alert['checked_in'] = (bool) $st->fetchColumn();
+        }
+        out(['alert' => $alert ?: null]);
+    }
+
+    if ($action === 'activate_alert' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($user['role'] !== 'admin') out(['error' => 'Only admins can activate alerts.'], 403);
+        $message = trim($_POST['message'] ?? '');
+        if ($message === '' || strlen($message) > 5000) out(['error' => 'Enter approved safety instructions (up to 5000 characters).'], 400);
+        $pdo->prepare('UPDATE emergency_alerts SET is_active = 0, ended_at = CURRENT_TIMESTAMP WHERE is_active = 1')->execute();
+        $pdo->prepare("INSERT INTO emergency_alerts (type, message, is_active, created_by) VALUES ('Earthquake', ?, 1, ?)")->execute([$message, $user['id']]);
+        out(['id' => (int) $pdo->lastInsertId()]);
+    }
+
+    if ($action === 'end_alert' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($user['role'] !== 'admin') out(['error' => 'Only admins can end alerts.'], 403);
+        $st = $pdo->prepare('UPDATE emergency_alerts SET is_active = 0, ended_at = CURRENT_TIMESTAMP WHERE id = ? AND is_active = 1');
+        $st->execute([(int) ($_POST['id'] ?? 0)]);
+        out(['ended' => $st->rowCount() > 0]);
+    }
+
+    if ($action === 'check_in' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        $alert = $pdo->query('SELECT id FROM emergency_alerts WHERE is_active = 1 ORDER BY created_at DESC LIMIT 1')->fetch();
+        if (!$alert) out(['error' => 'There is no active alert.'], 409);
+        $st = $pdo->prepare('INSERT IGNORE INTO emergency_checkins (alert_id, user_id) VALUES (?, ?)');
+        $st->execute([$alert['id'], $user['id']]);
+        out(['checked_in' => true]);
+    }
+
+    if ($action === 'announcements') {
+        $rows = $pdo->query("SELECT a.id, a.title, a.message, a.created_at, a.expires_at, u.name AS author
+            FROM announcements a JOIN users u ON u.id = a.created_by
+            WHERE a.expires_at IS NULL OR a.expires_at > CURRENT_TIMESTAMP
+            ORDER BY a.created_at DESC LIMIT 50")->fetchAll();
+        out(['announcements' => $rows]);
+    }
+
+    if ($action === 'create_announcement' && $_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($user['role'] !== 'admin') out(['error' => 'Only admins can post announcements.'], 403);
+        $title = trim($_POST['title'] ?? '');
+        $message = trim($_POST['message'] ?? '');
+        if ($title === '' || strlen($title) > 150 || $message === '' || strlen($message) > 5000) out(['error' => 'Enter a title (up to 150 characters) and message (up to 5000 characters).'], 400);
+        $pdo->prepare('INSERT INTO announcements (title, message, created_by) VALUES (?, ?, ?)')->execute([$title, $message, $user['id']]);
+        out(['id' => (int) $pdo->lastInsertId()]);
+    }
+
 if ($action === 'dashboard') {
     if ($user['role'] !== 'admin') {
         out(['error' => 'You do not have access to this.'], 403);

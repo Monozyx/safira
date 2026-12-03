@@ -56,7 +56,21 @@ function settings_escape(string $value): string
 <header>SAFIRA - Settings</header>
 <main>
   <a class="back-link" href="<?= settings_escape(home_for($user)) ?>">&larr; Back</a>
-  <h2>Change password</h2>
+  <section class="settings-form">
+    <h2>Campus announcements</h2>
+    <?php if ($user['role'] === 'admin'): ?>
+      <form id="announcement-form">
+        <label for="announcement-title">Announcement title</label>
+        <input id="announcement-title" maxlength="150" required>
+        <label for="announcement-message">Message</label>
+        <textarea id="announcement-message" maxlength="5000" required></textarea>
+        <button class="full" type="submit">Post announcement</button>
+      </form>
+    <?php endif; ?>
+    <div id="announcement-list" aria-live="polite">Loading announcements...</div>
+  </section>
+
+<h2>Change password</h2>
   <form method="post" class="settings-form">
     <input type="hidden" name="csrf_token" value="<?= settings_escape($_SESSION['settings_csrf']) ?>">
 
@@ -78,5 +92,10 @@ function settings_escape(string $value): string
     <button class="full" type="submit">Change password</button>
   </form>
 </main>
+<script>
+const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+async function refreshNotices() {`r`n  const response = await fetch('api.php?action=announcements');`r`n  const {announcements} = await response.json();`r`n  document.getElementById('announcement-list').innerHTML = announcements.length ? announcements.map(a => `<article class="card"><strong>${esc(a.title)}</strong><p>${esc(a.message).replace(/\\n/g,'<br>')}</p><small>Posted by ${esc(a.author)} � ${new Date(a.created_at.replace(' ','T')+'Z').toLocaleString()}</small></article>`).join('') : '<p>No announcements.</p>';`r`n}`r`nasync function post(data) { const r = await fetch('api.php', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:new URLSearchParams({action:'create_announcement',...data})}); const d=await r.json(); if(!r.ok) throw new Error(d.error || 'Request failed'); return d; }`r`ndocument.getElementById('announcement-form')?.addEventListener('submit', async e => { e.preventDefault(); const f=e.currentTarget; await post('create_announcement',{title:document.getElementById('announcement-title').value,message:document.getElementById('announcement-message').value}); f.reset(); refreshNotices(); });
+refreshNotices(); setInterval(refreshNotices,5000);
+</script>
 </body>
 </html>
