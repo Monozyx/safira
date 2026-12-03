@@ -21,7 +21,7 @@ function db(): PDO
     $host = getenv('SAFIRA_DB_HOST') ?: '127.0.0.1';
     $name = getenv('SAFIRA_DB_NAME') ?: 'safira';
     $user = getenv('SAFIRA_DB_USER') ?: 'root';
-    $pass = getenv('SAFIRA_DB_PASSWORD') ?: 'root';
+    $pass = getenv('SAFIRA_DB_PASSWORD') ?: 'Apr1l13';
     $pdo = new PDO("mysql:host=$host;dbname=$name;charset=utf8mb4", $user, $pass);
 
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
