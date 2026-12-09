@@ -184,7 +184,16 @@ if ($action === 'dashboard') {
         if ($user['role'] === 'responder') $dept = $user['department'];
         if (!in_array($dept, array_values(ROUTES), true)) out(['error' => 'Unknown department.'], 400);
 
-        $st = $pdo->prepare("SELECT * FROM reports WHERE department = ? ORDER BY created_at DESC LIMIT 50");
+        if ($user['role'] === 'admin') {
+            $st = $pdo->prepare("SELECT r.*, u.username AS reporter_student_id
+                FROM reports r
+                LEFT JOIN users u ON u.id = r.reporter_id
+                WHERE r.department = ?
+                ORDER BY r.created_at DESC
+                LIMIT 50");
+        } else {
+            $st = $pdo->prepare("SELECT * FROM reports WHERE department = ? ORDER BY created_at DESC LIMIT 50");
+        }
         $st->execute([$dept]);
         out(['reports' => $st->fetchAll()]);
     }

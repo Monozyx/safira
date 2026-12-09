@@ -92,8 +92,9 @@ function e(string $s): string { return htmlspecialchars($s, ENT_QUOTES, 'UTF-8')
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SAFIRA - Admin Dashboard</title>
   <link rel="stylesheet" href="style.css">
+  <script src="font-size.js" defer></script>
 </head>
-<body>
+<body data-font-user="<?= (int) $user['id'] ?>">
 <div class="bear-decoration-top" aria-hidden="true"></div>
 <div class="bear-decoration-top-cross" aria-hidden="true"></div>
 <header>

@@ -13,8 +13,9 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SAFIRA - Responder</title>
   <link rel="stylesheet" href="style.css">
+  <script src="font-size.js" defer></script>
 </head>
-<body>
+<body data-font-user="<?= (int) $user['id'] ?>">
 <div class="bear-decoration-top" aria-hidden="true"></div>
 <div class="bear-decoration-top-cross" aria-hidden="true"></div>
 <header>
@@ -64,9 +65,7 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
 
     <div class="reports-col">
       <h2>Incoming reports</h2>
-      <?php if ($isResponder): ?>
-        <p id="sound-status" aria-live="polite">Sound alerts are on automatically for new emergencies.</p>
-      <?php endif; ?>
+      <p id="sound-status" aria-live="polite">Sound alerts are on automatically for new emergencies.</p>
       <div id="list">
         <p><?= $isResponder ? 'Loading reports...' : 'Select a department to view reports.' ?></p>
       </div>
@@ -113,7 +112,6 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
   </div>
 </main>
 
-<?php if ($isResponder): ?>
 <dialog id="emergency-dialog" class="emergency-dialog" aria-labelledby="emergency-title">
   <h2 id="emergency-title">New emergency</h2>
   <p><strong>Type:</strong> <span id="emergency-category"></span></p>
@@ -126,7 +124,6 @@ $departments = ['Clinic', 'Security', 'Maintenance'];
     <button type="button" id="close-emergency">Close</button>
   </div>
 </dialog>
-<?php endif; ?>
 
 <script>
 const STATUSES = ['Reported', 'Responding', 'Resolved'];
@@ -213,51 +210,49 @@ function showEmergency(report) {
   emergencyDialog.showModal();
 }
 
-if (MY_DEPT !== null) {
-  document.addEventListener('pointerdown', async () => {
-    if (soundReady || !audioContext) return;
-    try {
-      audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
-      await audioContext.resume();
-      soundReady = audioContext.state === 'running';
-      if (soundReady && knownReportIds) {
-        const active = Array.from(knownReportIds).some(id => !dismissedReportIds.has(id));
-        if (active) await startReportAlarm();
-      }
-    } catch (e) {}
-  }, { passive: true });
+document.addEventListener('pointerdown', async () => {
+  if (soundReady) return;
+  try {
+    audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+    await audioContext.resume();
+    soundReady = audioContext.state === 'running';
+    if (soundReady && knownReportIds) {
+      const active = Array.from(knownReportIds).some(id => !dismissedReportIds.has(id));
+      if (active) await startReportAlarm();
+    }
+  } catch (e) {}
+}, { passive: true });
 
-  const emergencyDialog = $('emergency-dialog');
-  $('close-emergency').addEventListener('click', () => {
+const emergencyDialog = $('emergency-dialog');
+$('close-emergency').addEventListener('click', () => {
+  emergencyDialog.close();
+  popupReportId = null;
+});
+
+$('mark-responding').addEventListener('click', async () => {
+  if (!popupReportId) return;
+  const button = $('mark-responding');
+  button.disabled = true;
+  $('responding-error').textContent = '';
+  try {
+    const response = await fetch('api.php', {
+      method: 'POST',
+      body: new URLSearchParams({ action: 'status', id: popupReportId, status: 'Responding' })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not update the report.');
+    if (knownReportIds) knownReportIds.forEach(id => dismissedReportIds.add(id));
+    stopReportAlarm('Responder is on the way. The alarm is stopped.');
     emergencyDialog.close();
     popupReportId = null;
-  });
-
-  $('mark-responding').addEventListener('click', async () => {
-    if (!popupReportId) return;
-    const button = $('mark-responding');
-    button.disabled = true;
-    $('responding-error').textContent = '';
-    try {
-      const response = await fetch('api.php', {
-        method: 'POST',
-        body: new URLSearchParams({ action: 'status', id: popupReportId, status: 'Responding' })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Could not update the report.');
-      if (knownReportIds) knownReportIds.forEach(id => dismissedReportIds.add(id));
-      stopReportAlarm('Responder is on the way. The alarm is stopped.');
-      emergencyDialog.close();
-      popupReportId = null;
-      await load();
-      loadStats();
-    } catch (error) {
-      $('responding-error').textContent = error.message || 'Could not update the report. Try again.';
-    } finally {
-      button.disabled = false;
-    }
-  });
-}
+    await load();
+    loadStats();
+  } catch (error) {
+    $('responding-error').textContent = error.message || 'Could not update the report. Try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
 
 
 async function load() {
@@ -286,7 +281,7 @@ async function load() {
     }
 
     const reports = data.reports || [];
-    if (MY_DEPT !== null) {
+    {
       if (popupReportId !== null) {
         const popupReport = reports.find(report => String(report.id) === popupReportId);
         if (popupReport && popupReport.status !== 'Reported') {
@@ -344,6 +339,12 @@ function render(reports) {
 
     const details = document.createElement('div');
     details.textContent = r.details || '(no details)';
+
+    if (MY_DEPT === null) {
+      const reporter = document.createElement('div');
+      reporter.textContent = 'Student ID: ' + (r.reporter_student_id || 'Unknown');
+      card.appendChild(reporter);
+    }
 
     const meta = document.createElement('div');
     meta.className = 'meta';
@@ -511,6 +512,14 @@ $('period-date').onchange  = loadStats;
 $('period-month').onchange = loadStats;
 
 $('dept').addEventListener('change', () => {
+  if (MY_DEPT === null) {
+    knownReportIds = null;
+    dismissedReportIds.clear();
+    shownEmergencyIds.clear();
+    popupReportId = null;
+    if ($('emergency-dialog').open) $('emergency-dialog').close();
+    stopReportAlarm('Sound alerts are on automatically for new emergencies.');
+  }
   load();
   loadStats();
 });
@@ -518,9 +527,9 @@ $('dept').addEventListener('change', () => {
 if (MY_DEPT !== null) {
   load();
   loadStats();
-  setInterval(load, 2000);
-  setInterval(loadStats, 5000);
 }
+setInterval(load, 2000);
+setInterval(loadStats, 5000);
 
 const menuToggle = document.querySelector('.menu-toggle');
 const accountMenu = document.getElementById('account-menu');

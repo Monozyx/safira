@@ -1,6 +1,12 @@
 <?php
 require __DIR__ . '/auth.php';
 $user = require_role(['reporter', 'admin']);
+$notificationPreferences = ['report_received' => 1, 'responder_responding' => 1, 'report_resolved' => 1];
+if ($user['role'] === 'reporter') {
+    $preferenceStatement = db()->prepare('SELECT report_received, responder_responding, report_resolved FROM notification_preferences WHERE user_id = ?');
+    $preferenceStatement->execute([$user['id']]);
+    $notificationPreferences = $preferenceStatement->fetch() ?: $notificationPreferences;
+}
 
 $isAdmin = $user['role'] === 'admin';
 
@@ -25,8 +31,9 @@ if ($isAdmin) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SAFIRA - Report an emergency</title>
 <link rel="stylesheet" href="style.css">
+<script src="font-size.js" defer></script>
 </head>
-<body>
+<body data-font-user="<?= (int) $user['id'] ?>">
 <div class="bear-decoration-top" aria-hidden="true"></div>
 <div class="bear-decoration-top-cross" aria-hidden="true"></div>
 
@@ -55,6 +62,12 @@ if ($isAdmin) {
     <a class="back-link" href="admin.php">&larr; Back to Dashboard</a>
   <?php endif; ?>
 
+  <?php if (!$isAdmin): ?>
+    <nav class="reporter-nav" aria-label="Reporter pages">
+      <a class="button-link" href="report-history.php">My report history</a>
+    </nav>
+  <?php endif; ?>
+
   <div class="reporter-layout">
 
     <div class="send-col">
@@ -64,10 +77,17 @@ if ($isAdmin) {
         <div class="cats" id="cats">
           <label><input type="radio" name="category" value="Medical"><span>Medical</span></label>
           <label><input type="radio" name="category" value="Fire"><span>Fire</span></label>
+          <label><input type="radio" name="category" value="Hazardous Material"><span>Hazardous Material</span></label>
           <label><input type="radio" name="category" value="Security"><span>Security</span></label>
+          <label><input type="radio" name="category" value="Suspicious Activity"><span>Suspicious Activity</span></label>
+          <label><input type="radio" name="category" value="Violence or Threat"><span>Violence or Threat</span></label>
+          <label><input type="radio" name="category" value="Missing Person"><span>Missing Person</span></label>
+          <label><input type="radio" name="category" value="Earthquake"><span>Earthquake</span></label>
+          <label><input type="radio" name="category" value="Flooding"><span>Flooding</span></label>
           <label><input type="radio" name="category" value="Plumbing"><span>Plumbing</span></label>
           <label><input type="radio" name="category" value="Electrical"><span>Electrical</span></label>
           <label><input type="radio" name="category" value="Mechanical"><span>Mechanical</span></label>
+          <label><input type="radio" name="category" value="Elevator Entrapment"><span>Elevator Entrapment</span></label>
         </div>
         <label for="room">Room number</label>
         <input type="text" id="room" maxlength="50" placeholder="Example: 10th floor, Room 1004">
@@ -80,6 +100,7 @@ if ($isAdmin) {
       <section id="done-view" hidden>
         <div class="done">
           <h1>Help is on the way</h1>
+          <p id="report-notification" class="report-notification" role="status" aria-live="polite" hidden></p>
           <p>Sent to: <strong id="dept"></strong></p>
           <p>Status: <span class="pill" id="status"></span></p>
         </div>
@@ -88,7 +109,7 @@ if ($isAdmin) {
 
     </div>
 
-    <section id="history-view" class="history-col">
+    <section id="history-view" class="history-col"<?= !$isAdmin ? ' hidden' : '' ?>>
       <?php if ($isAdmin): ?>
         <h2>Reporter history</h2>
 
@@ -103,9 +124,6 @@ if ($isAdmin) {
         </select>
 
         <div id="history-list"><p>Select a reporter to view their report history.</p></div>
-      <?php else: ?>
-        <h2>My report history</h2>
-        <div id="history-list"><p>Loading report history...</p></div>
       <?php endif; ?>
     </section>
 
@@ -114,8 +132,15 @@ if ($isAdmin) {
 
 <script>
 const IS_ADMIN = <?= json_encode($isAdmin) ?>;
+const NOTIFICATION_PREFERENCES = <?= json_encode(array_map('boolval', $notificationPreferences)) ?>;
 const $ = id => document.getElementById(id);
 let timer = null;
+let lastReportStatus = null;
+
+function showReportNotification(message) {
+  $('report-notification').textContent = message;
+  $('report-notification').hidden = false;
+}
 
 $('send').onclick = async () => {
   const cat = document.querySelector('input[name=category]:checked');
@@ -136,6 +161,8 @@ $('send').onclick = async () => {
     $('dept').textContent = data.department;
     $('status').textContent = data.status;
     $('status').className = 'pill ' + data.status;
+    lastReportStatus = data.status;
+    if (NOTIFICATION_PREFERENCES.report_received) showReportNotification('Your report was received.');
     $('form-view').hidden = true;
     $('done-view').hidden = false;
     poll(data.id);
@@ -150,7 +177,15 @@ function poll(id) {
   timer = setInterval(async () => {
     try {
       const r = await (await fetch('api.php?action=get&id=' + id)).json();
-      if (r.status) { $('status').textContent = r.status; $('status').className = 'pill ' + r.status; }
+      if (r.status) {
+        $('status').textContent = r.status;
+        $('status').className = 'pill ' + r.status;
+        if (r.status !== lastReportStatus) {
+          if (r.status === 'Responding' && NOTIFICATION_PREFERENCES.responder_responding) showReportNotification('A responder is responding to your report.');
+          if (r.status === 'Resolved' && NOTIFICATION_PREFERENCES.report_resolved) showReportNotification('Your report has been resolved.');
+          lastReportStatus = r.status;
+        }
+      }
       if (r.status === 'Resolved') clearInterval(timer);
     } catch (e) {}
   }, 2000);
@@ -158,6 +193,8 @@ function poll(id) {
 
 $('again').onclick = () => {
   clearInterval(timer);
+  lastReportStatus = null;
+  $('report-notification').hidden = true;
   document.querySelectorAll('input[name=category]').forEach(r => r.checked = false);
   $('room').value = ''; $('details').value = '';
   $('send').disabled = false;
@@ -246,8 +283,10 @@ if (IS_ADMIN) {
   if ($('reporter-select').value) $('history-list').textContent = 'Loading report history...';
 }
 
-loadHistory();
-setInterval(loadHistory, 5000);
+if (IS_ADMIN) {
+  loadHistory();
+  setInterval(loadHistory, 5000);
+}
 
 const menuToggle = document.querySelector('.menu-toggle');
 const accountMenu = document.getElementById('account-menu');

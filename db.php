@@ -3,15 +3,21 @@
 const ROUTES = [
     'Medical'    => 'Clinic',
     'Fire'       => 'Security',
+    'Hazardous Material' => 'Security',
     'Security'   => 'Security',
+    'Suspicious Activity' => 'Security',
+    'Violence or Threat' => 'Security',
+    'Missing Person' => 'Security',
+    'Earthquake' => 'Security',
+    'Flooding' => 'Maintenance',
     'Plumbing'   => 'Maintenance',
     'Electrical' => 'Maintenance',
     'Mechanical' => 'Maintenance',
+    'Elevator Entrapment' => 'Maintenance',
 ];
 
 const STATUSES = [
     'Reported',
-    'Acknowledged',
     'Responding',
     'Resolved'
 ];
@@ -65,6 +71,14 @@ function db(): PDO
             department    VARCHAR(100) NULL
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     ");
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS notification_preferences (
+        user_id INT UNSIGNED NOT NULL PRIMARY KEY,
+        report_received TINYINT(1) NOT NULL DEFAULT 1,
+        responder_responding TINYINT(1) NOT NULL DEFAULT 1,
+        report_resolved TINYINT(1) NOT NULL DEFAULT 1,
+        CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
     $columnExists = static function (string $table, string $column) use ($pdo): bool {
         $stmt = $pdo->prepare("SELECT COUNT(*) FROM information_schema.COLUMNS

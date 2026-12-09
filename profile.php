@@ -57,8 +57,9 @@ function profile_escape(string $value): string
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SAFIRA - My Profile</title>
   <link rel="stylesheet" href="style.css">
+  <script src="font-size.js" defer></script>
 </head>
-<body>
+<body data-font-user="<?= (int) $user['id'] ?>">
 <div class="bear-decoration-top" aria-hidden="true"></div>
 <div class="bear-decoration-top-cross" aria-hidden="true"></div>
 <header>
@@ -96,6 +97,7 @@ function profile_escape(string $value): string
     </div>
   </form>
   <?php endif; ?>
+  <a class="full button-link" href="change-password.php">Change password</a>
 </main>
 <script src="logout-confirm.js"></script>
 <?php if ($editable): ?>
