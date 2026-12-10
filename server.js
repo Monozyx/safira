@@ -13,6 +13,7 @@ const database = {
   database: process.env.SAFIRA_DB_NAME || 'safira',
   user: process.env.SAFIRA_DB_USER || 'root',
   password: process.env.SAFIRA_DB_PASSWORD || '',
+  ...(process.env.SAFIRA_DB_SSL === 'true' ? { ssl: { minVersion: 'TLSv1.2' } } : {}),
   waitForConnections: true,
   connectionLimit: 10,
   timezone: '+08:00',

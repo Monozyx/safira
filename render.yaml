@@ -2,7 +2,7 @@ services:
   - type: web
     name: safira-app
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
@@ -10,42 +10,20 @@ services:
       - key: NODE_ENV
         value: production
       - key: SAFIRA_DB_HOST
-        fromService:
-          type: pserv
-          name: safira-mysql
-          property: host
+        sync: false
+      - key: SAFIRA_DB_PORT
+        value: "4000"
       - key: SAFIRA_DB_NAME
         value: safira
       - key: SAFIRA_DB_USER
-        value: safira_app
+        sync: false
       - key: SAFIRA_DB_PASSWORD
-        fromService:
-          type: pserv
-          name: safira-mysql
-          envVarKey: MYSQL_PASSWORD
+        sync: false
+      - key: SAFIRA_DB_SSL
+        value: "true"
       - key: SAFIRA_ADMIN_PASSWORD
         sync: false
       - key: SAFIRA_STAFF_CODE
         sync: false
       - key: SESSION_SECRET
         generateValue: true
-
-  - type: pserv
-    name: safira-mysql
-    runtime: docker
-    plan: starter
-    dockerfilePath: ./database/Dockerfile
-    dockerContext: .
-    envVars:
-      - key: MYSQL_DATABASE
-        value: safira
-      - key: MYSQL_USER
-        value: safira_app
-      - key: MYSQL_PASSWORD
-        generateValue: true
-      - key: MYSQL_ROOT_PASSWORD
-        generateValue: true
-    disk:
-      name: safira-mysql-data
-      mountPath: /var/lib/mysql
-      sizeGB: 1
