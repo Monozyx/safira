@@ -27,11 +27,13 @@
       location.replace(user.role === 'admin' ? 'admin.html' : user.role === 'responder' ? 'responder.html' : 'index.html');
       return null;
     }
+    document.body.classList.add('auth-ready');
     document.querySelectorAll('[data-user-name]').forEach(node => { node.textContent = user?.name || ''; });
     document.querySelectorAll('[data-role-only]').forEach(node => { node.hidden = !user || !node.dataset.roleOnly.split(',').includes(user.role); });
     return user;
   }).catch(() => {
     if (required.length) location.replace('login.html');
+    else document.body.classList.add('auth-ready');
     return null;
   });
 

@@ -70,6 +70,10 @@ body {
   color: var(--ink);
 }
 
+body[data-roles]:not(.auth-ready) {
+  visibility: hidden;
+}
+
 html:is([data-theme="modern"], [data-theme="grey"], [data-theme="matte"]) input,
 html:is([data-theme="modern"], [data-theme="grey"], [data-theme="matte"]) textarea,
 html:is([data-theme="modern"], [data-theme="grey"], [data-theme="matte"]) select,
