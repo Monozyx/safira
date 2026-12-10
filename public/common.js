@@ -11,13 +11,23 @@
     return data;
   };
   window.safiraApi = api;
+  const logoutDialog = document.createElement('dialog');
+  logoutDialog.className = 'logout-confirm';
+  logoutDialog.setAttribute('aria-labelledby', 'logout-confirm-title');
+  logoutDialog.innerHTML = '<div class="logout-confirm-card"><h2 id="logout-confirm-title">Log out?</h2><p>Are you sure you want to log out?</p><div class="logout-confirm-actions"><button class="logout-stay" type="button" data-cancel-logout>Cancel</button><button class="logout-proceed" type="button" data-confirm-logout>Log out</button></div></div>';
+  document.body.append(logoutDialog);
+  logoutDialog.querySelector('[data-cancel-logout]').addEventListener('click', () => logoutDialog.close('cancel'));
+  logoutDialog.querySelector('[data-confirm-logout]').addEventListener('click', () => logoutDialog.close('logout'));
+  logoutDialog.addEventListener('close', async () => {
+    if (logoutDialog.returnValue !== 'logout') return;
+    try { await api('/api/logout', { method: 'POST' }); sessionStorage.removeItem(tabSessionKey); location.href = 'login.html'; }
+    catch (error) { window.alert(error.message); }
+  });
   document.addEventListener('click', async event => {
     const logout = event.target.closest('[data-logout]');
     if (!logout) return;
     event.preventDefault();
-    if (!window.confirm('Log out of SAFIRA?')) return;
-    try { await api('/api/logout', { method: 'POST' }); sessionStorage.removeItem(tabSessionKey); location.href = 'login.html'; }
-    catch (error) { window.alert(error.message); }
+    logoutDialog.showModal();
   });
   window.SAFIRA_USER_READY = api('/api/session').then(({ user }) => {
     window.SAFIRA_USER = user;
