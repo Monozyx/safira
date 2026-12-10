@@ -1,1 +1,4 @@
-   safira.db
+safira.db
+node_modules/
+.env
+npm-debug.log*

@@ -1,133 +1,19 @@
-<?php
-require __DIR__ . '/auth.php';
-
-$user = require_role(['responder', 'admin']);
-$isResponder = $user['role'] === 'responder';
-
-$departments = ['Clinic', 'Security', 'Maintenance'];
-?>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SAFIRA - Responder</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="font-size.js" defer></script>
-</head>
-<body data-font-user="<?= (int) $user['id'] ?>">
-<div class="bear-decoration-top" aria-hidden="true"></div>
-<div class="bear-decoration-top-cross" aria-hidden="true"></div>
-<header>
-  <button class="menu-toggle" type="button" aria-label="Open account menu" aria-controls="account-menu" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
-  SAFIRA
-  <?php if ($isResponder): ?>
-    <?= htmlspecialchars($user['department']) ?> Responder
-  <?php else: ?>
-    Admin ResponderPage
-  <?php endif; ?>
-
-</header>
-
-<div class="menu-backdrop" id="menu-backdrop" hidden></div>
-<nav class="account-menu" id="account-menu" aria-label="Account menu" aria-hidden="true" inert>
-  <a href="profile.php">Profile</a>
-  <a href="settings.php">Settings</a>
-  <a href="logout.php">Log out</a>
-</nav>
-
-<main class="left split">
-  <?php if (!$isResponder): ?>
-    <a class="back-link" href="admin.php">&larr; Back to Dashboard</a>
-  <?php endif; ?>
-
-  <?php if ($isResponder): ?>
-    <input
-      type="hidden"
-      id="dept"
-      value="<?= htmlspecialchars($user['department']) ?>"
-    >
-  <?php else: ?>
-    <label for="dept">Department</label>
-    <select id="dept">
-      <option value="">Select a department first</option>
-      <?php foreach ($departments as $department): ?>
-        <option value="<?= htmlspecialchars($department) ?>">
-          <?= htmlspecialchars($department) ?>
-        </option>
-      <?php endforeach; ?>
-    </select>
-  <?php endif; ?>
-
-  <div class="responder-layout">
-
-    <div class="reports-col">
-      <h2>Incoming reports</h2>
-      <p id="sound-status" aria-live="polite">Sound alerts are on automatically for new emergencies.</p>
-      <div id="list">
-        <p><?= $isResponder ? 'Loading reports...' : 'Select a department to view reports.' ?></p>
-      </div>
-    </div>
-
-    <section id="summary" class="summary-col" <?= $isResponder ? '' : 'hidden' ?>>
-      <h2 id="summary-title">Report Summary</h2>
-
-      <div class="period-controls">
-        <div class="view-tabs">
-          <button type="button" class="tab on" id="tab-day">Day</button>
-          <button type="button" class="tab" id="tab-month">Month</button>
-        </div>
-        <div class="period-form">
-          <input type="date" id="period-date">
-          <input type="month" id="period-month" hidden>
-        </div>
-      </div>
-
-      <p class="period-label" id="period-label"></p>
-
-      <div class="stat-row">
-        <div class="stat-card total">
-          <div class="stat-label">Total Reports</div>
-          <div class="stat-number" id="n-total">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Responding</div>
-          <div class="stat-number" id="n-responding">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Resolved</div>
-          <div class="stat-number" id="n-resolved">0</div>
-        </div>
-      </div>
-
-      <h2>Previous Days</h2>
-      <div id="days-table"></div>
-
-      <h2>Previous Months</h2>
-      <div id="months-table"></div>
-    </section>
-
-  </div>
-</main>
-
-<dialog id="emergency-dialog" class="emergency-dialog" aria-labelledby="emergency-title">
-  <h2 id="emergency-title">New emergency</h2>
-  <p><strong>Type:</strong> <span id="emergency-category"></span></p>
-  <p><strong>Room:</strong> <span id="emergency-room"></span></p>
-  <p><strong>Details:</strong> <span id="emergency-details"></span></p>
-  <p><strong>Report:</strong> <span id="emergency-report-id"></span></p>
-  <p id="responding-error" class="err" role="alert"></p>
-  <div class="btns">
-    <button type="button" id="mark-responding">Responding</button>
-    <button type="button" id="close-emergency">Close</button>
-  </div>
-</dialog>
-
-<script>
-const STATUSES = ['Reported', 'Responding', 'Resolved'];
-const MY_DEPT = <?= json_encode($isResponder ? $user['department'] : null) ?>;
+window.SAFIRA_USER_READY.then(user => {
+  if (!user) return;
+  const title = document.getElementById('responder-title');
+  const deptSelect = document.getElementById('dept');
+  if (user.role === 'responder') {
+    title.textContent = `SAFIRA ${user.department} Responder`;
+    deptSelect.value = user.department;
+    deptSelect.hidden = true;
+    document.getElementById('department-label').hidden = true;
+    document.getElementById('summary').hidden = false;
+  } else {
+    title.textContent = 'SAFIRA Admin Responder Page';
+    document.getElementById('department-label').hidden = false;
+    deptSelect.hidden = false;
+  }const STATUSES = ['Reported', 'Responding', 'Resolved'];
+const MY_DEPT = user.role === 'responder' ? user.department : null;
 const $ = id => document.getElementById(id);
 
 let view = 'day';
@@ -235,7 +121,7 @@ $('mark-responding').addEventListener('click', async () => {
   button.disabled = true;
   $('responding-error').textContent = '';
   try {
-    const response = await fetch('api.php', {
+    const response = await fetch('/api', {
       method: 'POST',
       body: new URLSearchParams({ action: 'status', id: popupReportId, status: 'Responding' })
     });
@@ -265,11 +151,11 @@ async function load() {
 
   try {
     const res = await fetch(
-      'api.php?action=list&department=' + encodeURIComponent(department)
+      '/api?action=list&department=' + encodeURIComponent(department)
     );
 
     if (res.status === 401) {
-      location = 'login.php';
+      location = 'login.html';
       return;
     }
 
@@ -373,7 +259,7 @@ function render(reports) {
         }
 
         button.onclick = async () => {
-          await fetch('api.php', {
+          await fetch('/api', {
             method: 'POST',
             body: new URLSearchParams({
               action: 'status',
@@ -422,10 +308,10 @@ async function loadStats() {
   });
 
   try {
-    const res = await fetch('api.php?' + params);
+    const res = await fetch('/api?' + params);
 
     if (res.status === 401) {
-      location = 'login.php';
+      location = 'login.html';
       return;
     }
 
@@ -531,28 +417,5 @@ if (MY_DEPT !== null) {
 setInterval(load, 2000);
 setInterval(loadStats, 5000);
 
-const menuToggle = document.querySelector('.menu-toggle');
-const accountMenu = document.getElementById('account-menu');
-const menuBackdrop = document.getElementById('menu-backdrop');
 
-function setMenuOpen(open) {
-  menuToggle.setAttribute('aria-expanded', String(open));
-  menuToggle.setAttribute('aria-label', open ? 'Close account menu' : 'Open account menu');
-  accountMenu.classList.toggle('open', open);
-  accountMenu.setAttribute('aria-hidden', String(!open));
-  accountMenu.inert = !open;
-  menuBackdrop.hidden = !open;
-  document.body.classList.toggle('menu-open', open);
-}
-
-menuToggle.addEventListener('click', () => {
-  setMenuOpen(menuToggle.getAttribute('aria-expanded') !== 'true');
 });
-menuBackdrop.addEventListener('click', () => setMenuOpen(false));
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') setMenuOpen(false);
-});
-</script>
-<script src="logout-confirm.js"></script>
-</body>
-</html>

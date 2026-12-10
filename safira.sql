@@ -39,6 +39,15 @@ CREATE TABLE IF NOT EXISTS users (
     department VARCHAR(100) NULL
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    user_id INT UNSIGNED NOT NULL PRIMARY KEY,
+    report_received TINYINT(1) NOT NULL DEFAULT 1,
+    responder_responding TINYINT(1) NOT NULL DEFAULT 1,
+    report_resolved TINYINT(1) NOT NULL DEFAULT 1,
+    CONSTRAINT fk_notification_preferences_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE emergency_alerts (
     id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     type VARCHAR(50) NOT NULL DEFAULT 'Earthquake',
