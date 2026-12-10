@@ -1,6 +1,9 @@
 (() => {
   const page = document.body.dataset.page || '';
   const required = (document.body.dataset.roles || '').split(',').filter(Boolean);
+  const tabSessionKey = 'safira-tab-session';
+  window.SAFIRA_TAB_SESSION_KEY = tabSessionKey;
+  const hasTabSession = sessionStorage.getItem(tabSessionKey) === 'active';
   const api = async (url, options = {}) => {
     const response = await fetch(url, { credentials: 'same-origin', ...options });
     const data = await response.json().catch(() => ({}));
@@ -13,17 +16,17 @@
     if (!logout) return;
     event.preventDefault();
     if (!window.confirm('Log out of SAFIRA?')) return;
-    try { await api('/api/logout', { method: 'POST' }); location.href = 'login.html'; }
+    try { await api('/api/logout', { method: 'POST' }); sessionStorage.removeItem(tabSessionKey); location.href = 'login.html'; }
     catch (error) { window.alert(error.message); }
   });
   window.SAFIRA_USER_READY = api('/api/session').then(({ user }) => {
     window.SAFIRA_USER = user;
-    if (required.length && !user) { location.replace('login.html'); return null; }
+    if (required.length && (!user || !hasTabSession)) { location.replace('login.html'); return null; }
     if (required.length && user && !required.includes(user.role)) {
       const home = user.role === 'admin' ? 'admin.html' : user.role === 'responder' ? 'responder.html' : 'index.html';
       location.replace(home); return null;
     }
-    if ((page === 'login' || page === 'signup') && user) {
+    if ((page === 'login' || page === 'signup') && user && hasTabSession) {
       location.replace(user.role === 'admin' ? 'admin.html' : user.role === 'responder' ? 'responder.html' : 'index.html');
       return null;
     }
