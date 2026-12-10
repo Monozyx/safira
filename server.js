@@ -19,7 +19,8 @@ const database = {
   timezone: '+08:00',
 };
 const pool = mysql.createPool(database);
-const sessionStore = new MySQLStore({ ...database, createDatabaseTable: true });
+// Reuse the app pool so session queries always use the same TiDB TLS settings.
+const sessionStore = new MySQLStore({ createDatabaseTable: true }, pool);
 
 const ROUTES = {
   Medical: 'Clinic', Fire: 'Security', 'Hazardous Material': 'Security', Security: 'Security',
